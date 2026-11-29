@@ -7,9 +7,11 @@
   const state = {view:'calendar',date:C.dates[0],query:'',genre:'',openId:null,tab:'film'};
   let ratings = {}, toastTimer;
   const $ = id => document.getElementById(id);
+  const carnad = document.body.dataset.carnet === 'carnad';
+  const assetsPrefix = carnad ? '../' : '';
   const esc = value => String(value ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const safeURL = value => {try { const url = new URL(value); return ['https:','http:'].includes(url.protocol) ? url.href : ''; } catch { return ''; }};
-  const assetURL = item => item?.local && /^assets\/[a-zA-Z0-9_./-]+$/.test(item.local) ? item.local : safeURL(item?.url);
+  const assetURL = item => item?.local && /^assets\/[a-zA-Z0-9_./-]+$/.test(item.local) ? assetsPrefix + item.local : safeURL(item?.url);
   const link = (url,label,cls='') => safeURL(url) ? `<a class="${cls}" href="${esc(safeURL(url))}" target="_blank" rel="noopener noreferrer">${esc(label)} <span aria-hidden="true">↗</span></a>` : esc(label);
   const fullDate = date => date ? new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')) : 'Date française non annoncée';
   const shortDate = date => date ? new Intl.DateTimeFormat('fr-FR',{day:'numeric',month:'short',timeZone:'UTC'}).format(new Date(date+'T12:00:00Z')) : 'À suivre';
@@ -263,11 +265,11 @@
     if(e.target.matches('[role=tab]')&&['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const buttons=[...document.querySelectorAll('[role=tab]')];const i=buttons.indexOf(e.target);const next=e.key==='Home'?0:e.key==='End'?buttons.length-1:(i+(e.key==='ArrowRight'?1:-1)+buttons.length)%buttons.length;buttons[next].click();buttons[next].focus();}
   });
   $('export-button').addEventListener('click',()=>{
-    const payload={format:'cine-carbonne-ratings',version:1,festival:2027,exportedAt:new Date().toISOString(),ratings,titles:Object.fromEntries(films.filter(f=>ratings[f.id]).map(f=>[f.id,f.title]))};
-    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='cine-carbonne-notes-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Sauvegarde des notes téléchargée.');
+    const payload={format:book.backupFormat,version:1,festival:2027,exportedAt:new Date().toISOString(),ratings,titles:Object.fromEntries(films.filter(f=>ratings[f.id]).map(f=>[f.id,f.title]))};
+    const blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=(carnad?'carnad':'cine-carbonne')+'-notes-'+new Date().toLocaleDateString('en-CA')+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);notify('Sauvegarde des notes téléchargée.');
   });
   $('import-button').addEventListener('click',()=>$('import-file').click());
-  $('import-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!book.editable||!file)return;try{if(file.size>2000000)throw new Error('Le fichier est trop volumineux.');const result=C.mergeRatings(ratings,JSON.parse(await file.text()),new Set(byId.keys()));book.apply(result.ratings);notify('Sauvegarde fusionnée. Les décisions plus récentes ont été conservées.');}catch(error){notify('Import impossible : '+error.message);}finally{e.target.value='';}});
+  $('import-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!book.editable||!file)return;try{if(file.size>2000000)throw new Error('Le fichier est trop volumineux.');const result=C.mergeRatings(ratings,JSON.parse(await file.text()),new Set(byId.keys()),book.backupFormat);book.apply(result.ratings);notify('Sauvegarde fusionnée. Les décisions plus récentes ont été conservées.');}catch(error){notify('Import impossible : '+error.message);}finally{e.target.value='';}});
   window.addEventListener('resize', layoutOpenDetail);
   initRegister();
   const genres=[...new Set(films.flatMap(f=>f.genres||[]))].sort((a,b)=>a.localeCompare(b,'fr'));

@@ -14,8 +14,8 @@
       return target && (!query || query.split(/\s+/).every(w=>words.includes(w))) && (!state.genre || (f.genres||[]).includes(state.genre));
     }),ratings);
   }
-  function mergeRatings(existing,incoming,validIds) {
-    if (!incoming || incoming.format !== 'cine-carbonne-ratings' || incoming.version !== 1 || typeof incoming.ratings !== 'object' || !incoming.ratings || Array.isArray(incoming.ratings)) throw new Error('Ce fichier n’est pas une sauvegarde de notes Ciné Carbonne.');
+  function mergeRatings(existing,incoming,validIds,format='cine-carbonne-ratings') {
+    if (!incoming || incoming.format !== format || incoming.version !== 1 || typeof incoming.ratings !== 'object' || !incoming.ratings || Array.isArray(incoming.ratings)) throw new Error('Ce fichier n’est pas une sauvegarde de notes pour ce carnet.');
     const result = {...existing}; let count = 0;
     for (const [id,item] of Object.entries(incoming.ratings)) {
       if (!validIds.has(id)) continue;

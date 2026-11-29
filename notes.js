@@ -1,11 +1,14 @@
-/* La page publique lit un document GitHub. Seul le serveur du PC peut l'écrire. */
+/* Le carnet principal synchronise les notes du PC. CarNad utilise son propre journal local. */
 window.CarnetNotes = function (ids, onChange, onStatus) {
   'use strict';
-  const home = location.origin === 'http://127.0.0.1:8767';
-  const file = location.protocol === 'file:';
-  const editable = home || file;
+  const carnad = document.body.dataset.carnet === 'carnad';
+  const home = !carnad && location.origin === 'http://127.0.0.1:8767';
+  const file = !carnad && location.protocol === 'file:';
+  const editable = carnad || home || file;
   const legacyKey = 'cine-carbonne-festival-2027-ratings-v1';
-  const journalKey = legacyKey + '-journal';
+  const journalKey = carnad ? 'cine-carbonne-carnad-2027-journal-v1' : legacyKey + '-journal';
+  const backupFormat = carnad ? 'cine-carbonne-carnad-ratings' : 'cine-carbonne-ratings';
+  const localStatus = 'Notes enregistrées dans ce navigateur';
   const publicURL = 'https://raw.githubusercontent.com/Cpasgrave/carnet-cine-carbonne-2027/notes/notes.json';
   let entries = {}, running = false, again = false, timer, cacheOK = true;
 
@@ -27,6 +30,7 @@ window.CarnetNotes = function (ids, onChange, onStatus) {
   function readCache() {
     const journal = localStorage.getItem(journalKey);
     if (journal) merge(JSON.parse(journal));
+    if (carnad) return;
     const legacy = localStorage.getItem(legacyKey);
     if (legacy) merge(window.CatalogCore.mergeRatings({}, JSON.parse(legacy), ids).ratings);
   }
@@ -34,11 +38,15 @@ window.CarnetNotes = function (ids, onChange, onStatus) {
     try {
       readCache();
       localStorage.setItem(journalKey, JSON.stringify(entries));
-      localStorage.setItem(legacyKey, JSON.stringify({format:'cine-carbonne-ratings', version:1, ratings:scores()}));
+      if (!carnad) localStorage.setItem(legacyKey, JSON.stringify({format:backupFormat, version:1, ratings:scores()}));
       cacheOK = true;
     } catch { cacheOK = false; }
   }
   function status(message) {
+    if (carnad && !cacheOK) {
+      onStatus('Enregistrement dans le navigateur indisponible · Téléchargez une sauvegarde');
+      return;
+    }
     onStatus(message + (editable && !cacheOK ? ' · Copie navigateur indisponible' : ''));
   }
   async function refresh() {
@@ -78,6 +86,7 @@ window.CarnetNotes = function (ids, onChange, onStatus) {
     }
   }
   function schedule(delay) {
+    if (carnad) return;
     clearTimeout(timer);
     timer = setTimeout(refresh, delay);
   }
@@ -91,7 +100,7 @@ window.CarnetNotes = function (ids, onChange, onStatus) {
     if (!editable || !merge(changes)) return;
     persist();
     onChange(scores(), true);
-    status(home ? 'Envoi des notes à GitHub…' : 'Fichier local · sauvegarde navigateur');
+    status(carnad ? localStatus : home ? 'Envoi des notes à GitHub…' : 'Fichier local · sauvegarde navigateur');
     schedule(0);
   }
   function start() {
@@ -99,10 +108,19 @@ window.CarnetNotes = function (ids, onChange, onStatus) {
       try { readCache(); onChange(scores()); } catch { cacheOK = false; }
       window.addEventListener('storage', event => {
         if (event.key !== journalKey || !event.newValue) return;
-        try { if (merge(JSON.parse(event.newValue))) { onChange(scores()); schedule(0); } }
+        try {
+          const incoming = JSON.parse(event.newValue);
+          const changed = merge(incoming);
+          if (carnad && Object.entries(entries).some(([id, item]) => incoming[id]?.updatedAt !== item.updatedAt)) {
+            persist();
+            status(localStatus);
+          }
+          if (changed) { onChange(scores()); schedule(0); }
+        }
         catch { status('Copie navigateur illisible'); }
       });
     }
+    if (carnad) { status(localStatus); return; }
     status(editable ? 'Chargement des notes du PC…' : 'Lecture seule · Chargement des notes…');
     refresh();
     if (!file) {
@@ -111,5 +129,5 @@ window.CarnetNotes = function (ids, onChange, onStatus) {
       window.addEventListener('online', refresh);
     }
   }
-  return {editable, start, set, apply};
+  return {editable, start, set, apply, backupFormat};
 };
