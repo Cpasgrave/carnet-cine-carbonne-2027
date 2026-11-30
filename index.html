@@ -11,8 +11,8 @@
   <script defer src="data/catalog.js?v=20261128"></script>
   <script defer src="data/palmares.js?v=20261128"></script>
   <script defer src="core.js?v=20261129"></script>
-  <script defer src="notes.js?v=20261129"></script>
-  <script defer src="app.js?v=20261129"></script>
+  <script defer src="notes.js?v=20261130"></script>
+  <script defer src="app.js?v=20261130"></script>
 </head>
 <body>
   <a class="skip-link" href="#catalogue">Aller aux films</a>
@@ -29,7 +29,7 @@
       <button data-view="calendar" aria-pressed="true">Les sorties françaises <span id="calendar-count">0</span></button>
       <button data-view="watch" aria-pressed="false">Pistes & dates à vérifier <span id="watch-count">0</span></button>
       <button data-view="rated" aria-pressed="false"><span id="rated-view-label">Films notés</span> <span id="rated-count">0</span></button>
-    </nav><span id="sync-status" class="sync-status" role="status"></span><div class="backup-actions" hidden><a href="https://cpasgrave.github.io/carnet-cine-carbonne-2027/" target="_blank" rel="noopener noreferrer">Voir le carnet public ↗</a><button id="export-button" title="Sauvegarder les notes dans un fichier JSON">↓ Sauvegarder mes notes</button><button id="import-button" title="Fusionner les notes d’une sauvegarde">↑ Restaurer</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
+    </nav><span id="sync-status" class="sync-status" role="status"></span><button id="connect-notes" class="outline-button" data-connect-notes hidden>Modifier mes notes</button><a id="local-notes-link" class="outline-button" href="http://127.0.0.1:8767/" hidden>Ouvrir le carnet du PC</a><div class="backup-actions" hidden><a href="https://cpasgrave.github.io/carnet-cine-carbonne-2027/" target="_blank" rel="noopener noreferrer">Voir le carnet public ↗</a><button id="export-button" title="Sauvegarder les notes dans un fichier JSON">↓ Sauvegarder mes notes</button><button id="import-button" title="Fusionner les notes d’une sauvegarde">↑ Restaurer</button><input id="import-file" type="file" accept="application/json,.json" hidden></div></div>
     <details id="palmares" class="award-register">
       <summary><span>✦ &nbsp;Palmarès des festivals</span><small id="award-counts"></small></summary>
       <div class="register-body"><p>Registre des longs métrages primés, complété le <strong>28 novembre 2026</strong>. Un même film peut avoir reçu des prix dans plusieurs festivals. Les sorties restent susceptibles d’être déplacées.</p>

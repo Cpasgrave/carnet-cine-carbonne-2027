@@ -26,8 +26,14 @@
     ratings = next;
     if (edited || !document.querySelector('.video-stage iframe')) render(true);
   }, message => { $('sync-status').textContent = message; });
-  document.querySelector('.backup-actions').hidden = !book.editable;
-  $('rated-view-label').textContent = book.editable ? 'Mes films notés' : 'Films notés';
+  function noteControls() {
+    document.querySelector('.backup-actions').hidden = !book.editable;
+    $('connect-notes').hidden = !book.canConnect || book.editable;
+    $('local-notes-link').hidden = !book.connectionFailed || book.editable;
+    const publicLink = document.querySelector('.backup-actions a');
+    if (publicLink) publicLink.hidden = book.canConnect;
+    $('rated-view-label').textContent = book.editable ? 'Mes films notés' : 'Films notés';
+  }
   function counts() {
     const dated=films.filter(C.isCalendar).length;
     $('inventory').innerHTML=`<b>${plural(films.length,'film')}</b> repérés &nbsp;·&nbsp; <b>18 mercredis</b> à explorer &nbsp;·&nbsp; mars → juin`;
@@ -179,7 +185,13 @@
   const tabs=[['film','Le film'],['previous','Films précédents'],['videos','Vidéos'],['photos','Photos'],['awards','Prix & critiques'],['sources','Sources']];
   function pane(f) {return ({film:filmPane,previous:previousPane,videos:videoPane,photos:photosPane,awards:awardsPane,sources:sourcesPane}[state.tab]||filmPane)(f);}
   function ratingBar(f, score) {
-    if (!book.editable) return `<div class="rating-bar"><div class="rating-label"><strong>${score === null ? 'Film non noté' : 'Note de programmation · ' + score + ' / 10'}</strong><small>Lecture seule</small></div></div>`;
+    if (!book.editable) {
+      const direct = 'http://127.0.0.1:8767/#film/' + encodeURIComponent(f.id) + '/film';
+      const action = book.connectionFailed
+        ? `<a class="outline-button" href="${esc(direct)}">Noter dans le carnet du PC</a>`
+        : book.canConnect ? '<button class="outline-button" data-connect-notes>Noter ce film sur ce PC</button>' : '';
+      return `<div class="rating-bar"><div class="rating-label"><strong>${score === null ? 'Film non noté' : 'Note de programmation · ' + score + ' / 10'}</strong><small>Lecture seule</small></div>${action}</div>`;
+    }
     return `<div class="rating-bar"><div class="rating-label"><strong>${score===null?'Votre envie de le programmer':`Votre note : ${score} / 10`}</strong><small>Le classement suit votre note</small></div><div class="rating-buttons" role="group" aria-label="Noter ${esc(f.title)} de 1 à 10">${Array.from({length:10},(_,i)=>`<button class="rate" data-score="${i+1}" aria-pressed="${score===i+1}" aria-label="${i+1} sur 10">${i+1}</button>`).join('')}<button class="clear-rating" data-clear-rating ${score===null?'disabled':''}>Effacer ma note</button></div></div>`;
   }
   function detail(f) {
@@ -232,12 +244,20 @@
     if(offset!==null&&$('film-detail')){const delta=$('film-detail').getBoundingClientRect().top-offset;if(Math.abs(delta)>1)window.scrollBy({top:delta,behavior:'instant'});}
     $('live-status').textContent=plural(selected.length,'film')+' affichés.';
   }
-  function render(preserve=false){counts();calendar();renderGrid(preserve);}
+  function render(preserve=false){noteControls();counts();calendar();renderGrid(preserve);}
   function goDate(date){if(!C.dates.includes(date))return;state.date=date;state.view='calendar';state.query='';$('search').value='';state.openId=null;render();}
   function setView(view){state.view=view;state.openId=null;state.query='';$('search').value='';render();}
   function showMethod(){ $('methodology').hidden=false;$('methodology').scrollIntoView({behavior:'smooth',block:'start'});}
   document.addEventListener('click',event=>{
     const btn=event.target.closest('button');if(!btn)return;
+    if (btn.hasAttribute('data-connect-notes')) {
+      btn.disabled = true;
+      book.connect().finally(() => {
+        btn.disabled = false;
+        if (book.editable && state.openId) $('film-detail')?.querySelector('.rate')?.focus({preventScroll:true});
+      });
+      return;
+    }
     if(btn.dataset.awardFilm){const f=byId.get(btn.dataset.awardFilm);if(!f)return;$('palmares').open=false;state.genre='';$('genre').value='';goDate(f.releaseDate);state.openId=f.id;state.tab='awards';renderGrid();requestAnimationFrame(()=>{$('tab-awards')?.focus({preventScroll:true});$('film-detail')?.scrollIntoView({block:'start'});});return;}
     if(btn.dataset.view){setView(btn.dataset.view);return;}
     if(btn.dataset.date){goDate(btn.dataset.date);return;}
