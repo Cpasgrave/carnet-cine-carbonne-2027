@@ -187,9 +187,10 @@
   function ratingBar(f, score) {
     if (!book.editable) {
       const direct = 'http://127.0.0.1:8767/#film/' + encodeURIComponent(f.id) + '/film';
-      const action = book.connectionFailed
-        ? `<a class="outline-button" href="${esc(direct)}">Noter dans le carnet du PC</a>`
-        : book.canConnect ? '<button class="outline-button" data-connect-notes>Noter ce film sur ce PC</button>' : '';
+      const connect = book.connectionFailed ? '' : '<button class="outline-button" data-connect-notes>Noter ce film sur ce PC</button>';
+      const action = book.canConnect
+        ? `<div class="rating-buttons">${connect}<a class="outline-button" href="${esc(direct)}">Ouvrir la fiche du PC</a></div>`
+        : '';
       return `<div class="rating-bar"><div class="rating-label"><strong>${score === null ? 'Film non noté' : 'Note de programmation · ' + score + ' / 10'}</strong><small>Lecture seule</small></div>${action}</div>`;
     }
     return `<div class="rating-bar"><div class="rating-label"><strong>${score===null?'Votre envie de le programmer':`Votre note : ${score} / 10`}</strong><small>Le classement suit votre note</small></div><div class="rating-buttons" role="group" aria-label="Noter ${esc(f.title)} de 1 à 10">${Array.from({length:10},(_,i)=>`<button class="rate" data-score="${i+1}" aria-pressed="${score===i+1}" aria-label="${i+1} sur 10">${i+1}</button>`).join('')}<button class="clear-rating" data-clear-rating ${score===null?'disabled':''}>Effacer ma note</button></div></div>`;
